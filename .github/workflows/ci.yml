@@ -42,11 +42,7 @@ jobs:
         run: |
           cargo test
 
-  # This job runs tests, generates coverage data, and generates JUnit test
-  # results in a single test invocation and then uploads it all to Codecov.
-  # However, it doesn't print test results to stdout. If Codecov's failed test
-  # reporting is solid and we never need to see the results in the CI logs, we
-  # can delete the "normal" test step and just use this.
+  # This job runs tests with coverage and uploads the coverage data to Codecov.
   test-for-codecov:
     name: Test (Upload to Codecov)
     runs-on: ubuntu-latest
@@ -62,9 +58,7 @@ jobs:
       - name: Install `cargo llvm-cov`
         uses: taiki-e/install-action@cargo-llvm-cov
       - name: Run tests
-        run: |
-          cargo install cargo2junit
-          cargo llvm-cov --lcov --output-path lcov.info -- -Z unstable-options --format json --report-time | cargo2junit > junit.xml
+        run: cargo llvm-cov --lcov --output-path lcov.info
 
       - name: Upload coverage data to Codecov
         if: ${{ !cancelled() }}
@@ -72,10 +66,3 @@ jobs:
         with:
           files: ./lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
-      - name: Upload test results to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/test-results-action@v1
-        with:
-          files: ./junit.xml
-          token: ${{ secrets.CODECOV_TOKEN }}
-          verbose: true
